@@ -5,7 +5,7 @@ import { Booking, Room } from "@/types/database";
 export default async function KalenderPage() {
   const supabase = await createClient();
 
-  const [{ data: rooms }, { data: bookings }] = await Promise.all([
+  const [{ data: rooms, error: roomsError }, { data: bookings, error: bookingsError }] = await Promise.all([
     supabase
       .from("rooms")
       .select("*")
@@ -13,11 +13,18 @@ export default async function KalenderPage() {
       .order("name", { ascending: true }),
     supabase
       .from("bookings")
-      .select("*, rooms(id, name, building, capacity), profiles(id, username, full_name, department)")
+      .select("*, rooms(id, name, building, capacity), profiles:profiles!bookings_user_id_fkey(id, username, full_name, department)")
       .in("status", ["pending", "approved"])
       .order("booking_date", { ascending: true })
       .order("start_time", { ascending: true }),
   ]);
+
+  if (roomsError) {
+    console.error("Gagal memuat daftar ruangan kalender:", roomsError);
+  }
+  if (bookingsError) {
+    console.error("Gagal memuat jadwal kalender:", bookingsError);
+  }
 
   return (
     <div className="space-y-6">
